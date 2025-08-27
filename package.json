@@ -1,0 +1,26 @@
+{
+  "name": "rakuten-search-worker",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker for Rakuten product search with Japanese text analysis",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:staging": "wrangler deploy --env staging",
+    "tail": "wrangler tail",
+    "test": "wrangler dev --local"
+  },
+  "keywords": [
+    "cloudflare",
+    "worker",
+    "rakuten",
+    "japanese",
+    "text-analysis",
+    "scraping"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}
