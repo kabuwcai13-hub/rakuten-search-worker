@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楽天商品検索・語彙分析</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic Medium', 'Meiryo', 'MS PGothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .keywords-input {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .keywords-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .settings-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-item label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .setting-item select {
+            padding: 10px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            font-family: inherit;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .search-button {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        .search-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-button:disabled {
+            background: #bdc3c7;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 0;
+            color: #667eea;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+        }
+
+        .products-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .analysis-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .product-grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .product-card {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .product-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .product-price {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+
+        .product-keyword {
+            font-size: 0.85em;
+            color: #6c757d;
+            background: #e9ecef;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .product-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9em;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        .word-frequency {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .word-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .word-text {
+            font-weight: 500;
+        }
+
+        .word-count {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .bigram-section {
+            margin-top: 30px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+            margin: 20px 0;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 1200px) {
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .control-panel {
+                padding: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <h1>楽天商品検索・語彙分析</h1>
+            
+        </div>
+
+        <div class="control-panel">
+            <div class="form-grid">
+                <div class="input-section">
+                    <h3>検索キーワード</h3>
+                    <textarea 
+                        id="keywords" 
+                        class="keywords-input" 
+                        placeholder="検索キーワードを1行につき1つ入力してください：&#10;&#10;iPhone&#10;Nintendo Switch&#10;デジタルカメラ&#10;スマートフォン">
+半袖ポロマキシワンピース
+保冷クロス</textarea>
+                </div>
+                
+                <div class="settings-section">
+                    <h3>検索設定</h3>
+                    <div class="setting-item">
+                        <label>最大ページ数</label>
+                        <select id="maxPages">
+                            <option value="1">1ページ</option>
+                            <option value="2">2ページ</option>
+                            <option value="3">3ページ</option>
+                            <option value="5">5ページ</option>
+                        </select>
+                    </div>
+                    
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="analyzeText" checked>
+                        <label for="analyzeText">テキスト分析を実行する</label>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="searchBtn" class="search-button" onclick="performSearch()">
+                検索・分析を開始する
+            </button>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <div class="loading-spinner"></div>
+            <h3>検索・分析を実行中です...</h3>
+            <p>数分かかる場合があります。お待ちください。</p>
+        </div>
+
+        <div id="results" class="results-container" style="display: none;">
+            <div class="products-section">
+                <div class="section-title">検索結果</div>
+                <div id="productStats" class="stats-grid"></div>
+                <div id="productList" class="product-grid"></div>
+            </div>
+            
+            <div class="analysis-section">
+                <div class="section-title">語彙分析</div>
+                <div id="analysisStats" class="stats-grid"></div>
+                <div id="wordFrequency" class="word-frequency"></div>
+                <div id="bigramAnalysis" class="bigram-section"></div>
+            </div>
+        </div>
+
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://rakuten-search-worker.kabuwcai13.workers.dev/';
+        
+        function showMessage(message, type = 'error') {
+            const messagesDiv = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = type === 'error' ? 'error-message' : 'success-message';
+            messageEl.textContent = message;
+            messagesDiv.appendChild(messageEl);
+            
+            setTimeout(() => {
+                messageEl.remove();
+            }, 6000);
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.getElementById('results').style.display = show ? 'none' : 'block';
+            document.getElementById('searchBtn').disabled = show;
+        }
+
+        async function performSearch() {
+            const keywordsText = document.getElementById('keywords').value.trim();
+            const maxPages = parseInt(document.getElementById('maxPages').value);
+            const analyzeText = document.getElementById('analyzeText').checked;
+
+            if (!keywordsText) {
+                showMessage('少なくとも1つの検索キーワードを入力してください');
+                return;
+            }
+
+            const keywords = keywordsText.split('\n')
+                .map(k => k.trim())
+                .filter(k => k);
+
+            if (keywords.length === 0) {
+                showMessage('有効な検索キーワードを入力してください');
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        keywords: keywords,
+                        maxPages: maxPages,
+                        analyzeText: analyzeText
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`検索に失敗しました (${response.status}): ${errorText}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+                showMessage(`検索が完了しました！${data.totalProducts}件の商品が見つかりました`, 'success');
+
+            } catch (error) {
+                showMessage(`検索に失敗しました: ${error.message}`);
+                console.error('検索エラー:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('results').style.display = 'block';
+
+            // 商品統計を表示
+            const productStats = document.getElementById('productStats');
+            productStats.innerHTML = `
+                <div class="stat-card">
+                    <span class="stat-number">${data.totalProducts}</span>
+                    <span class="stat-label">見つかった商品</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">${data.keywords.length}</span>
+                    <span class="stat-label">検索語数</span>
+                </div>
+            `;
+
+            // 商品リストを表示
+            const productList = document.getElementById('productList');
+            let productsHtml = '';
+            
+            data.products.forEach(product => {
+                productsHtml += `
+                    <div class="product-card">
+                        <div class="product-title">${product.title}</div>
+                        ${product.price ? `<div class="product-price">￥${product.price}</div>` : ''}
+                        <div class="product-keyword">${product.keyword}</div>
+                        ${product.productUrl ? `<a href="${product.productUrl}" target="_blank" class="product-link">商品詳細を見る →</a>` : ''}
+                    </div>
+                `;
+            });
+            
+            productList.innerHTML = productsHtml;
+
+            // テキスト分析結果を表示
+            if (data.textAnalysis) {
+                displayTextAnalysis(data.textAnalysis);
+            }
+        }
+
+        function displayTextAnalysis(analysis) {
+            // 分析統計
+            const analysisStats = document.getElementById('analysisStats');
+            analysisStats.innerHTML = `
+                <div class="stat-card">
+                    <span class="stat-number">${analysis.summary.totalTokens}</span>
+                    <span class="stat-label">総単語数</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">${analysis.summary.uniqueTokens}</span>
+                    <span class="stat-label">語彙数</span>
+                </div>
+            `;
+
+            // 語彙頻度分析
+            const wordFrequency = document.getElementById('wordFrequency');
+            let wordsHtml = '<h4 style="margin-bottom: 15px;">高頻度語彙（上位30語）</h4>';
+            
+            analysis.unigrams.slice(0, 30).forEach(item => {
+                wordsHtml += `
+                    <div class="word-item">
+                        <span class="word-text">${item.token}</span>
+                        <span class="word-count">${item.count}</span>
+                    </div>
+                `;
+            });
+            
+            wordFrequency.innerHTML = wordsHtml;
+
+            // 二語結合分析
+            if (analysis.bigrams && analysis.bigrams.length > 0) {
+                const bigramAnalysis = document.getElementById('bigramAnalysis');
+                let bigramsHtml = '<h4 style="margin-bottom: 15px;">頻出語句（上位20語句）</h4>';
+                
+                analysis.bigrams.slice(0, 20).forEach(item => {
+                    bigramsHtml += `
+                        <div class="word-item">
+                            <span class="word-text">${item.bigram}</span>
+                            <span class="word-count">${item.count}</span>
+                        </div>
+                    `;
+                });
+                
+                bigramAnalysis.innerHTML = bigramsHtml;
+            }
+        }
+
+        // ページ読み込み完了後の初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初期化処理
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楽天搜索与词频分析 API 测试</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin: 0;
+            font-size: 2.2em;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            margin: 10px 0;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input[type="text"], input[type="url"], textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e1e8ed;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .keywords-input {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-1px);
+        }
+        
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .secondary-btn {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .results {
+            margin-top: 20px;
+        }
+        
+        .result-tabs {
+            display: flex;
+            border-bottom: 2px solid #e1e8ed;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .tab.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .product-card {
+            background: white;
+            border: 1px solid #e1e8ed;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: box-shadow 0.3s;
+        }
+        
+        .product-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .product-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .product-price {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .product-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 12px;
+        }
+        
+        .analysis-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            display: block;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .word-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+        }
+        
+        .word-item {
+            background: white;
+            border: 1px solid #e1e8ed;
+            border-radius: 4px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .word-count {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+        }
+        
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c66;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        
+        .success {
+            background: #efe;
+            border: 1px solid #cfc;
+            color: #6c6;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛒 楽天搜索与词频分析 API</h1>
+            <p>搜索楽天商品并进行文本词频分析</p>
+        </div>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label for="workerUrl">Worker URL:</label>
+                <input type="url" id="workerUrl" placeholder="https://your-worker-name.your-subdomain.workers.dev" 
+                       value="https://rakuten-analysis-worker.your-subdomain.workers.dev">
+            </div>
+
+            <div class="form-group">
+                <label for="keywords">搜索关键词（每行一个）:</label>
+                <textarea id="keywords" class="keywords-input" placeholder="iPhone&#10;スマートフォン&#10;携帯電話">iPhone
+スマートフォン
+デジタルカメラ</textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="maxPages">最大页数:</label>
+                    <select id="maxPages">
+                        <option value="1">1页</option>
+                        <option value="2">2页</option>
+                        <option value="3">3页</option>
+                        <option value="5">5页</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="analyzeText" checked>
+                        <label for="analyzeText">启用词频分析</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button onclick="searchProducts()">🔍 搜索商品</button>
+                <button onclick="testTextAnalysis()" class="secondary-btn">📊 测试文本分析</button>
+                <button onclick="testHealth()" class="secondary-btn">❤️ 健康检查</button>
+            </div>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            ⏳ 搜索中，请稍候...
+        </div>
+
+        <div id="results" class="results" style="display: none;">
+            <div class="result-tabs">
+                <div class="tab active" onclick="switchTab('overview')">概览</div>
+                <div class="tab" onclick="switchTab('products')">商品列表</div>
+                <div class="tab" onclick="switchTab('analysis')">词频分析</div>
+                <div class="tab" onclick="switchTab('raw')">原始数据</div>
+            </div>
+
+            <div id="overview" class="tab-content active">
+                <div id="overview-content"></div>
+            </div>
+
+            <div id="products" class="tab-content">
+                <div id="products-content"></div>
+            </div>
+
+            <div id="analysis" class="tab-content">
+                <div id="analysis-content"></div>
+            </div>
+
+            <div id="raw" class="tab-content">
+                <pre id="raw-content" style="background: #f8f9fa; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 12px;"></pre>
+            </div>
+        </div>
+
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        let currentData = null;
+
+        function showMessage(message, type = 'error') {
+            const messagesDiv = document.getElementById('messages');
+            const messageEl = document.createElement('div');
+            messageEl.className = type;
+            messageEl.textContent = message;
+            messagesDiv.appendChild(messageEl);
+            
+            setTimeout(() => {
+                messageEl.remove();
+            }, 5000);
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.getElementById('results').style.display = show ? 'none' : 'block';
+        }
+
+        async function searchProducts() {
+            const workerUrl = document.getElementById('workerUrl').value.trim();
+            const keywordsText = document.getElementById('keywords').value.trim();
+            const maxPages = parseInt(document.getElementById('maxPages').value);
+            const analyzeText = document.getElementById('analyzeText').checked;
+
+            if (!workerUrl) {
+                showMessage('请输入 Worker URL');
+                return;
+            }
+
+            if (!keywordsText) {
+                showMessage('请输入搜索关键词');
+                return;
+            }
+
+            const keywords = keywordsText.split('\n').map(k => k.trim()).filter(k => k);
+
+            showLoading(true);
+
+            try {
+                const response = await fetch(`${workerUrl}/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        keywords: keywords,
+                        max_pages: maxPages,
+                        analyze_text: analyzeText
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                currentData = await response.json();
+                displayResults(currentData);
+                showMessage('搜索完成！', 'success');
+
+            } catch (error) {
+                showMessage(`搜索失败: ${error.message}`);
+                console.error('搜索错误:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function testTextAnalysis() {
+            const workerUrl = document.getElementById('workerUrl').value.trim();
+
+            if (!workerUrl) {
+                showMessage('请输入 Worker URL');
+                return;
+            }
+
+            const testText = "今日は天気がとても良いです。散歩に行きたいと思います。iPhone 15 Pro Max を購入しました。";
+
+            try {
+                const response = await fetch(`${workerUrl}/analyze`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: testText
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                currentData = { text_analysis: data };
+                displayResults(currentData, true);
+                showMessage('文本分析完成！', 'success');
+
+            } catch (error) {
+                showMessage(`文本分析失败: ${error.message}`);
+                console.error('分析错误:', error);
+            }
+        }
+
+        async function testHealth() {
+            const workerUrl = document.getElementById('workerUrl').value.trim();
+
+            if (!workerUrl) {
+                showMessage('请输入 Worker URL');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${workerUrl}/health`);
+                
+                if (response.ok) {
+                    showMessage('Worker 运行正常！', 'success');
+                } else {
+                    showMessage(`健康检查失败: HTTP ${response.status}`);
+                }
+
+            } catch (error) {
+                showMessage(`无法连接到 Worker: ${error.message}`);
+            }
+        }
+
+        function displayResults(data, analysisOnly = false) {
+            document.getElementById('results').style.display = 'block';
+
+            // 概览
+            let overviewHtml = '<div class="analysis-stats">';
+            
+            if (!analysisOnly) {
+                overviewHtml += `
+                    <div class="stat-card">
+                        <span class="stat-number">${data.total_products || 0}</span>
+                        <span class="stat-label">找到商品</span>
+                    </div>
+                `;
+            }
+
+            if (data.text_analysis) {
+                overviewHtml += `
+                    <div class="stat-card">
+                        <span class="stat-number">${data.text_analysis.summary.total_tokens}</span>
+                        <span class="stat-label">总词数</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number">${data.text_analysis.summary.unique_tokens}</span>
+                        <span class="stat-label">不重复词数</span>
+                    </div>
+                `;
+            }
+
+            overviewHtml += '</div>';
+            document.getElementById('overview-content').innerHTML = overviewHtml;
+
+            // 商品列表
+            if (!analysisOnly && data.products) {
+                let productsHtml = '';
+                data.products.forEach(product => {
+                    productsHtml += `
+                        <div class="product-card">
+                            <div class="product-title">${product.title}</div>
+                            ${product.price ? `<div class="product-price">¥${product.price}</div>` : ''}
+                            ${product.product_url ? `<a href="${product.product_url}" target="_blank" class="product-link">查看商品</a>` : ''}
+                        </div>
+                    `;
+                });
+                document.getElementById('products-content').innerHTML = productsHtml;
+            }
+
+            // 词频分析
+            if (data.text_analysis) {
+                let analysisHtml = '<h3>高频词汇</h3><div class="word-list">';
+                data.text_analysis.unigrams.slice(0, 50).forEach(item => {
+                    analysisHtml += `
+                        <div class="word-item">
+                            <span>${item.token}</span>
+                            <span class="word-count">${item.count}</span>
+                        </div>
+                    `;
+                });
+                analysisHtml += '</div>';
+
+                if (data.text_analysis.bigrams.length > 0) {
+                    analysisHtml += '<h3>常见词组</h3><div class="word-list">';
+                    data.text_analysis.bigrams.slice(0, 30).forEach(item => {
+                        analysisHtml += `
+                            <div class="word-item">
+                                <span>${item.bigram}</span>
+                                <span class="word-count">${item.count}</span>
+                            </div>
+                        `;
+                    });
+                    analysisHtml += '</div>';
+                }
+
+                document.getElementById('analysis-content').innerHTML = analysisHtml;
+            }
+
+            // 原始数据
+            document.getElementById('raw-content').textContent = JSON.stringify(data, null, 2);
+        }
+
+        function switchTab(tabName) {
+            // 移除所有活跃状态
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            // 添加活跃状态
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+    </script>
+</body>
+</html>
